@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escala de Serviço - Sistema Militar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <meta name="_csrf" th:content="${_csrf?.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}"/>
+
+    <style>
+        .bg-military-green { background-color: #3b5249; }
+        .bg-dark-shift { background-color: #36454F; }
+        .bg-weekend-red { background-color: #b33939; }
+        .schedule-grid-expanded { display: grid; grid-template-columns: 120px repeat(7, 1fr); gap: 12px; }
+        .modal-overlay { background-color: rgba(0, 0, 0, 0.6); z-index: 50; }
+        .service-name-cell { grid-row: span 1; }
+        .modal-militar-selected {
+            background-color: #dbeafe !important; border: 2px solid #3b82f6; border-radius: 4px; box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+        }
+        .modal-clickable-militar { cursor: pointer; }
+        .modal-clickable-militar:hover { background-color: #f3f4f6; }
+        .text-xxs { font-size: 0.65rem; line-height: 0.8rem; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                     colors: { 'military-green': '#3b5249', 'dark-shift': '#36454F', 'weekend-red': '#b33939' },
+                     fontSize: { 'xxs': '0.65rem' }
+                 }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+    <div class="flex min-h-screen">
+        
+        <aside class="w-64 bg-military-green text-white flex flex-col p-4 shadow-xl">
+             <div class="text-xl font-bold mb-8 pt-2">Sistema Militar</div>
+             <div class="text-xs uppercase opacity-75 mb-4">Escala de Serviço</div>
+             <nav class="flex flex-col space-y-2">
+                 <a th:href="@{/escala}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/escala') ? 'bg-white/10' : 'hover:bg-white/10'}" class="flex items-center p-3 rounded-lg"><span class="mr-3">📄</span> Escala</a>
+                 <a th:href="@{/apoios}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/apoios') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">🤝</span> Apoios</a>
+                 <a th:href="@{/missoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/missoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">🚀</span> Missões</a>
+                 <div class="border-t border-white/20 mt-2 pt-2"></div>
+                 <a th:href="@{/destino}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/destino') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">📍</span> Destino de Militares</a>
+                 <a th:href="@{/restricoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/restricoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="flex items-center p-3 rounded-lg"><span class="mr-3">🚫</span> Restrições/Regras</a>
+                 <a th:href="@{/ausentes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/ausentes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">🏖️</span> Férias/Afastamentos</a>
+                 <div class="border-t border-white/20 mt-auto pt-2"></div>
+                 <a th:href="@{/cadastro/militares}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/cadastro') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">📅</span> Cadastro/ Antiguidade</a>
+                 <a th:href="@{/configuracoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/configuracoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">⚙️</span> Configurações</a>
+             </nav>
+        </aside>
+
+        <main class="flex-1 p-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Escala de Serviço Semanal</h2>
+            
+            <div th:if="${mensagemSucesso}" class="bg-green-100 border-l-4 border-military-green text-green-700 p-4 mb-4 rounded-md" role="alert"><p class="font-bold">Sucesso!</p><p th:text="${mensagemSucesso}"></p></div>
+            <div th:if="${mensagemErro}" class="bg-red-100 border-l-4 border-weekend-red text-red-700 p-4 mb-4 rounded-md" role="alert"><p class="font-bold">Erro!</p><p th:text="${mensagemErro}"></p></div>
+
+            <header class="flex justify-between items-center mb-6">
+                 <div>
+                    <h3 class="text-xl font-semibold text-gray-700">Escala - <span th:text="${escalaData != null ? escalaData.periodoDescricao : 'Data Inválida'}"></span></h3>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a th:href="@{/escala(data=${semanaAnterior})}" class="text-sm text-military-green hover:underline">← Semana Anterior</a>
+                    <a th:href="@{/escala(data=${semanaSeguinte})}" class="text-sm text-military-green hover:underline">Próxima Semana →</a>
+                    <button onclick="showModal('modal-baixar-militar')" class="bg-yellow-600 hover:bg-yellow-700 text-white font-semibold py-2 px-4 rounded-lg shadow transition transform hover:scale-105">
+                        ⚠ Baixou / Ausentou-se
+                    </button>
+                    <button onclick="showModal('modal-limpar-escala')" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg shadow transition transform hover:scale-105">
+                        🗑 Limpar Escala
+                    </button>
+                    <button onclick="showModal('new-escala-modal')" class="bg-military-green hover:bg-military-green/90 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition transform hover:scale-105">Gerar Nova Escala</button>
+                </div>
+            </header>
+
+            <div class="schedule-grid-expanded bg-white border border-gray-300 rounded-lg p-4 shadow">
+                <div class="font-bold text-sm text-gray-700 self-end text-center pb-2">Serviço</div>
+                <th:block th:if="${escalaData != null and escalaData.escalaCompleta != null and !#maps.isEmpty(escalaData.escalaCompleta)}">
+                    
+                    <div th:each="data : ${escalaData.escalaCompleta.keySet()}" 
+                         th:with="isRed=${escalaData.manualVermelha != null and escalaData.manualVermelha.get(data.toString()) == true}"
+                         class="font-bold text-sm self-end text-center p-2 rounded-t-md text-white transition-colors"
+                         th:classappend="${isRed ? 'bg-weekend-red' : 'bg-dark-shift'}">
+                        <span th:text="${#strings.capitalize(#temporals.format(data, 'EEEE', #locale.forLanguageTag('pt-BR')))}"></span>
+                        <span class="block text-xs font-normal opacity-80" th:text="${#temporals.format(data, 'dd/MM')}"></span>
+                    </div>
+                    
+                    <th:block th:each="servico, servicoStat : ${todosOsServicos}">
+                        <div th:if="${servicoStat.index > 0}" class="col-span-8 border-t-2 border-gray-200 my-2"></div>
+                        <th:block th:each="i : ${#numbers.sequence(1, servico.quantidadeDiariaRequerida == null ? 1 : servico.quantidadeDiariaRequerida)}" th:with="iterStat=${iStat}">
+                            <div class="font-semibold text-sm text-gray-800 self-center text-left service-name-cell pl-1" 
+                                 th:if="${iterStat.index == 0}" 
+                                 th:styleappend="'grid-row: span ' + ${servico.quantidadeDiariaRequerida == null ? 1 : servico.quantidadeDiariaRequerida}" 
+                                 th:text="${servico.nome}">
+                            </div>
+                            
+                            <div th:each="data : ${escalaData.escalaCompleta.keySet()}" 
+                                 th:with="militaresEscalados=${escalaData.escalaCompleta.get(data)?.get(servico.nome)}, 
+                                          militarDto=${militaresEscalados != null and iterStat.index < #lists.size(militaresEscalados) ? militaresEscalados.get(iterStat.index) : null}, 
+                                          isRed=${escalaData.manualVermelha != null and escalaData.manualVermelha.get(data.toString()) == true}"
+                                 class="border rounded-md min-h-[60px] flex flex-col space-y-1 justify-center items-center p-1 shadow-sm transition-colors" 
+                                 th:classappend="${isRed ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-white'}">
+                                
+                                <div th:if="${militarDto != null}" 
+                                     class="w-full text-center py-1 rounded shadow-sm" 
+                                     th:classappend="${isRed ? 'bg-weekend-red text-white' : 'bg-dark-shift text-white'}">
+                                    <span class="font-bold text-sm" th:text="${militarDto.nomeGuerra}"></span>
+                                    <span th:if="${militarDto.observacao != null and !militarDto.observacao.isEmpty()}" class="text-xs block opacity-90" th:text="${militarDto.observacao}"></span>
+                                </div>
+                                
+                                <span th:if="${militarDto == null}" class="text-xs text-gray-400 italic">- Vago -</span>
+                            </div>
+                        </th:block>
+                    </th:block>
+                </th:block>
+            </div>
+        </main>
+    </div>
+
+    <div id="modal-limpar-escala" class="fixed inset-0 bg-black bg-opacity-50 modal-overlay hidden items-center justify-center z-50 flex">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6 relative flex flex-col">
+            <h3 class="text-xl font-semibold text-red-600 mb-4 border-b pb-2 flex items-center">
+                <span class="mr-2">🗑</span> Limpar Escala
+            </h3>
+            <button onclick="closeModal('modal-limpar-escala')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+            <p class="text-sm text-gray-600 mb-4">Selecione o período que deseja apagar. Esta ação é irreversível.</p>
+            <form th:action="@{/escala/limpar}" method="post" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-sm font-medium text-gray-700">Início</label><input type="date" id="limparDataInicio" name="dataInicio" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" required></div>
+                    <div><label class="block text-sm font-medium text-gray-700">Fim</label><input type="date" id="limparDataFim" name="dataFim" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" required></div>
+                </div>
+                <div class="flex justify-end pt-4 mt-2">
+                    <button type="button" onclick="closeModal('modal-limpar-escala')" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-lg mr-2">Cancelar</button>
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg shadow">Confirmar Limpeza</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-baixar-militar" class="fixed inset-0 bg-black/60 z-50 flex justify-center items-start hidden pt-10 overflow-y-auto">
+        <div class="bg-white p-6 rounded-lg shadow-2xl w-full max-w-7xl mx-4 mb-10 flex flex-col max-h-[90vh]">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-xl font-bold text-yellow-700">Registrar Ausência / Baixa</h3>
+                <button class="text-gray-400 hover:text-gray-600 text-2xl" onclick="closeModal('modal-baixar-militar')">&times;</button>
+            </div>
+            <p class="text-sm text-gray-600 mb-2">1. Selecione o militar na grade abaixo.</p>
+            <div class="schedule-grid-expanded bg-gray-50 border border-gray-300 rounded-lg p-2 shadow-inner mb-4 overflow-y-auto" style="max-height: 300px;">
+                 <div class="font-bold text-xs text-gray-600 self-end text-center">Serviço</div>
+                <th:block th:if="${escalaData != null and escalaData.escalaCompleta != null}">
+                    <div th:each="data : ${escalaData.escalaCompleta.keySet()}" class="font-bold text-xs self-end text-center p-1 rounded-t-md text-white bg-dark-shift"><span th:text="${#temporals.format(data, 'dd/MM')}"></span></div>
+                    <th:block th:each="servico, servicoStat : ${todosOsServicos}">
+                        <div th:if="${servicoStat.index > 0}" class="col-span-8 border-t border-gray-200 my-1"></div>
+                        <th:block th:each="i : ${#numbers.sequence(1, servico.quantidadeDiariaRequerida == null ? 1 : servico.quantidadeDiariaRequerida)}" th:with="iterStat=${iStat}">
+                            <div class="font-semibold text-xs text-gray-700 self-center pl-1" th:if="${iterStat.index == 0}" th:styleappend="'grid-row: span ' + ${servico.quantidadeDiariaRequerida}" th:text="${servico.nome}"></div>
+                            <div th:each="data : ${escalaData.escalaCompleta.keySet()}" th:with="militaresEscalados=${escalaData.escalaCompleta.get(data)?.get(servico.nome)}, militarDto=${militaresEscalados != null and iterStat.index < #lists.size(militaresEscalados) ? militaresEscalados.get(iterStat.index) : null}" class="border border-gray-200 bg-white rounded flex items-center justify-center p-0.5 min-h-[30px]">
+                                <div th:if="${militarDto != null}" th:text="${militarDto.nomeGuerra}" th:attr="data-militar-nome=${militarDto.nomeGuerra}, data-escala-id=${militarDto.escalaId}" onclick="selectMilitarInModal(this)" class="modal-clickable-militar block w-full text-center font-medium p-1 rounded text-xs hover:bg-blue-100 cursor-pointer"></div>
+                                <span th:if="${militarDto == null}" class="text-xxs text-gray-400 italic">-</span>
+                            </div>
+                        </th:block>
+                    </th:block>
+                </th:block>
+            </div>
+            <form th:action="@{/escala/ausencia/registrar}" method="post" class="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                <input type="hidden" id="selectedEscalaId" name="escalaId"> 
+                <h4 class="font-bold text-gray-800 mb-3 border-b border-yellow-200 pb-1">2. Detalhes da Ausência</h4>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <div class="col-span-1"><label class="block text-sm font-medium text-gray-700">Militar Selecionado</label><input type="text" id="displayMilitarNome" class="mt-1 block w-full bg-gray-200 border border-gray-300 rounded-md p-2 text-sm font-bold text-gray-700" readonly placeholder="Selecione na grade..."></div>
+                    <div><label class="block text-sm font-medium text-gray-700">Data Início</label><input type="date" id="ausenciaDataInicio" name="dataInicio" class="mt-1 block w-full border border-gray-300 rounded-md p-2" required></div>
+                    <div><label class="block text-sm font-medium text-gray-700">Data Fim</label><input type="date" id="ausenciaDataFim" name="dataFim" class="mt-1 block w-full border border-gray-300 rounded-md p-2" required></div>
+                    <div><label class="block text-sm font-medium text-gray-700">Motivo</label><select id="motivo" name="motivo" class="mt-1 block w-full border border-gray-300 rounded-md p-2"><option value="Baixa Médica">Baixa Médica</option><option value="Dispensa">Dispensa</option><option value="Férias">Férias</option><option value="Punição">Punição</option><option value="Outros">Outros</option></select></div>
+                </div>
+                <div class="flex justify-end pt-4 mt-2">
+                    <button type="button" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-lg mr-2" onclick="closeModal('modal-baixar-militar')">Cancelar</button>
+                    <button id="btnConfirmarAusencia" type="submit" disabled class="bg-yellow-600 hover:bg-yellow-700 text-white font-semibold py-2 px-6 rounded-lg shadow disabled:opacity-50 disabled:cursor-not-allowed">Confirmar e Reescalar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="new-escala-modal" class="fixed inset-0 bg-black bg-opacity-50 modal-overlay hidden items-center justify-center z-50 flex">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl p-6 relative max-h-[90vh] flex flex-col">
+            <h3 class="text-xl font-semibold text-gray-900 mb-4 border-b pb-2">Gerar Nova Escala</h3>
+            <button onclick="closeModal('new-escala-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+            <form th:action="@{/escala/gerar}" th:object="${escalaDTO}" method="post" class="space-y-4 overflow-y-auto pr-2">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-sm font-medium text-gray-700">Data de Início</label><input type="date" id="dataInicio" th:field="*{dataInicio}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" required></div>
+                    <div><label class="block text-sm font-medium text-gray-700">Data de Fim</label><input type="date" id="dataFim" th:field="*{dataFim}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" required></div>
+                </div>
+                <div id="config-dias-container" class="border border-gray-200 rounded-md p-3 bg-gray-50 hidden">
+                    <p class="text-xs text-gray-500 mb-2">Selecione os dias de <strong>Escala Vermelha</strong>:</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs" id="lista-dias-escala"></div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Serviços a Escalar</label>
+                    <div class="max-h-40 overflow-y-auto border border-gray-300 rounded-md p-2 space-y-1 bg-gray-50">
+                         <label th:each="servico : ${servicosDisponiveis}" th:for="${'service-' + servico.id}" class="flex items-center justify-between p-2 rounded-lg cursor-pointer hover:bg-white border border-transparent hover:border-gray-200 transition-all">
+                            <div class="flex items-center">
+                                <input type="checkbox" th:id="${'service-' + servico.id}" name="servicosSelecionadosIds" th:value="${servico.id}" class="h-4 w-4 text-military-green border-gray-300 rounded focus:ring-military-green" checked>
+                                <span class="ml-3 text-sm font-medium text-gray-900" th:text="${servico.nome}"></span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                <div class="flex justify-end pt-4 mt-6 border-t sticky bottom-0 bg-white">
+                    <button type="button" onclick="closeModal('new-escala-modal')" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-lg mr-2">Cancelar</button>
+                    <button type="submit" class="bg-military-green hover:bg-military-green/90 text-white font-semibold py-2 px-4 rounded-lg">Gerar Escala</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script th:inline="javascript">
+        // FUNÇÃO QUE PINTA O MODAL NA HORA
+        window.toggleRedScale = function(checkbox, divId) {
+            const div = document.getElementById(divId);
+            if (checkbox.checked) {
+                div.classList.remove('bg-white', 'border-gray-200');
+                div.classList.add('bg-red-100', 'border-red-400'); 
+            } else {
+                div.classList.remove('bg-red-100', 'border-red-400');
+                div.classList.add('bg-white', 'border-gray-200');
+            }
+        }
+
+        function selectMilitarInModal(element) {
+            const nome = element.getAttribute('data-militar-nome');
+            const escalaId = element.getAttribute('data-escala-id');
+            document.querySelectorAll('.modal-clickable-militar').forEach(el => el.classList.remove('modal-militar-selected'));
+            element.classList.add('modal-militar-selected');
+            document.getElementById('displayMilitarNome').value = nome;
+            document.getElementById('selectedEscalaId').value = escalaId;
+            const btn = document.getElementById('btnConfirmarAusencia');
+            btn.disabled = false;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        function showModal(id) { const el = document.getElementById(id); if(el) { el.classList.remove('hidden'); el.classList.add('flex'); } }
+        function closeModal(id) { const el = document.getElementById(id); if(el) { el.classList.add('hidden'); el.classList.remove('flex'); } }
+        
+        const today = new Date().toISOString().split('T')[0];
+        if(document.getElementById('ausenciaDataInicio')) document.getElementById('ausenciaDataInicio').value = today;
+        if(document.getElementById('ausenciaDataFim')) document.getElementById('ausenciaDataFim').value = today;
+        if(document.getElementById('limparDataInicio')) document.getElementById('limparDataInicio').value = today;
+        if(document.getElementById('limparDataFim')) document.getElementById('limparDataFim').value = today;
+        
+        const dataInicioInput = document.getElementById('dataInicio');
+        const dataFimInput = document.getElementById('dataFim');
+        const listaDiasContainer = document.getElementById('lista-dias-escala');
+        const configDiasContainer = document.getElementById('config-dias-container');
+
+        function updateDaysList() {
+            const inicioVal = dataInicioInput.value;
+            const fimVal = dataFimInput.value;
+            if (!inicioVal || !fimVal) { configDiasContainer.classList.add('hidden'); return; }
+            const dInicio = new Date(inicioVal + 'T00:00:00'); 
+            const dFim = new Date(fimVal + 'T00:00:00');
+
+            if (dFim < dInicio) { configDiasContainer.classList.add('hidden'); return; }
+
+            configDiasContainer.classList.remove('hidden');
+            listaDiasContainer.innerHTML = ''; 
+
+            let current = new Date(dInicio);
+            let idx = 0;
+
+            while(current <= dFim) {
+                const dateStr = current.toISOString().split('T')[0]; 
+                const diaFormatado = current.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', weekday: 'short' });
+                const divId = 'day-row-' + idx;
+
+                const div = document.createElement('div');
+                div.id = divId;
+                div.className = `flex items-center justify-between p-2 rounded border bg-white border-gray-200 transition-colors duration-200`;
+
+                div.innerHTML = `
+                    <span class="text-gray-700 font-medium capitalize">${diaFormatado}</span>
+                    <label class="flex items-center cursor-pointer select-none">
+                        <span class="mr-2 text-xs text-gray-500 font-bold">Vermelha?</span>
+                        <input type="checkbox" 
+                               name="manualVermelha['${dateStr}']" 
+                               value="true" 
+                               onchange="toggleRedScale(this, '${divId}')"
+                               class="h-5 w-5 text-red-600 border-gray-300 rounded focus:ring-red-500 cursor-pointer">
+                    </label>
+                `;
+                
+                listaDiasContainer.appendChild(div);
+                current.setDate(current.getDate() + 1);
+                idx++;
+            }
+        }
+
+        if(dataInicioInput && dataFimInput) {
+            dataInicioInput.addEventListener('change', () => { 
+                if(dataInicioInput.value) dataFimInput.min = dataInicioInput.value; 
+                updateDaysList(); 
+            });
+            dataFimInput.addEventListener('change', updateDaysList);
+        }
+    </script>
+</body>
+</html>

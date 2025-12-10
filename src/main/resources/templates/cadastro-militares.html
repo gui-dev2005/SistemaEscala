@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro de Militares - Sistema Militar</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .bg-military-green { background-color: #3b5249; }
+        .modal-overlay { background-color: rgba(0, 0, 0, 0.5); z-index: 1000; }
+    </style>
+    <script>
+        tailwind.config={theme:{extend:{colors:{'military-green':'#3b5249','dark-shift':'#36454F','weekend-red':'#b33939'}}}}
+    </script>
+</head>
+<body class="bg-gray-100">
+    <div class="flex min-h-screen">
+        
+        <aside class="w-64 bg-military-green text-white flex flex-col p-4 shadow-xl">
+            <div class="text-xl font-bold mb-8 pt-2">Sistema Militar</div>
+            <div class="text-xs uppercase opacity-75 mb-4">Escala de Serviço</div>
+            <nav class="flex flex-col space-y-2">
+                 <a th:href="@{/escala}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/escala') ? 'bg-white/10' : 'hover:bg-white/10'}" class="flex items-center p-3 rounded-lg"><span class="mr-3">📄</span> Escala</a>
+                <a th:href="@{/apoios}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/apoios') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">🤝</span> Apoios</a>
+                <a th:href="@{/missoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/missoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">🚀</span> Missões</a>
+                <div class="border-t border-white/20 mt-2 pt-2"></div>
+                <a th:href="@{/destino}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/destino') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">📍</span> Destino de Militares</a>
+                <a th:href="@{/restricoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/restricoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="flex items-center p-3 rounded-lg"><span class="mr-3">🚫</span> Restrições/Regras</a>
+                <a th:href="@{/ausentes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/ausentes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">🏖️</span> Férias/Afastamentos</a>
+                <div class="border-t border-white/20 mt-auto pt-2"></div> 
+                <a th:href="@{/cadastro/militares}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/cadastro') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">📅</span> Cadastro/ Antiguidade</a>
+                <a th:href="@{/configuracoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/configuracoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">⚙️</span> Configurações</a>
+            </nav>
+        </aside>
+
+        <main class="flex-1 p-8">
+            <div id="content">
+                <h1 class="text-2xl font-bold text-gray-800 mb-6">Cadastro de Militares e Antiguidade</h1>
+                <div th:if="${mensagemSucesso}" class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4 rounded-lg" role="alert"><p th:text="${mensagemSucesso}"></p></div>
+                <div th:if="${mensagemErro}" class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4 rounded-lg" role="alert"><p th:text="${mensagemErro}"></p></div>
+        
+                <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold text-gray-700">Militares Ativos</h2>
+                        <button id="openModal" class="bg-military-green hover:bg-military-green/90 text-white font-semibold py-2 px-4 rounded-lg flex items-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                            Novo Militar
+                        </button>
+                    </div>
+
+                    <form th:action="@{/cadastro/militares}" method="get" class="mb-4 flex flex-wrap items-end gap-4 p-4 border rounded-md bg-gray-50">
+                        <div>
+                            <label for="filtroAno" class="block text-sm font-medium text-gray-700">Ano Incorporação:</label>
+                            <input type="number" id="filtroAno" name="ano" th:value="${filtroAno}" placeholder="Ex: 2024" class="mt-1 block w-32 border border-gray-300 rounded-md shadow-sm p-2 text-sm">
+                        </div>
+                        <div>
+                            <label for="ordemAntiguidade" class="block text-sm font-medium text-gray-700">Ordenar por:</label>
+                            <select id="ordemAntiguidade" name="ordem" class="mt-1 block w-48 border border-gray-300 rounded-md shadow-sm p-2 text-sm">
+                                <option value="NOME_ASC" th:selected="${ordemAtual == 'NOME_ASC' or ordemAtual == null}">Nome (Padrão)</option>
+                                <option value="ANTIGO_MODERNO" th:selected="${ordemAtual == 'ANTIGO_MODERNO'}">Mais Antigo (Incorp.)</option>
+                                <option value="MODERNO_ANTIGO" th:selected="${ordemAtual == 'MODERNO_ANTIGO'}">Mais Moderno (Incorp.)</option>
+                                <option value="NASC_MAIS_VELHO" th:selected="${ordemAtual == 'NASC_MAIS_VELHO'}">Mais Velho (Nasc.)</option>
+                                <option value="NASC_MAIS_NOVO" th:selected="${ordemAtual == 'NASC_MAIS_NOVO'}">Mais Novo (Nasc.)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg text-sm">Aplicar</button>
+                        <a th:href="@{/cadastro/militares}" class="text-sm text-gray-600 hover:underline ml-2">Limpar</a>
+                    </form>
+        
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                             <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Posto/Grad</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nome Guerra</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Matrícula</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Incorporação</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nascimento</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Último Serviço</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Folgas</th>
+                                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr th:each="militar : ${militares}" class="hover:bg-gray-50">
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" th:text="${militar.postoGraduacao}"></td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900" th:text="${militar.nomeGuerra}"></td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" th:text="${militar.matricula}"></td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" th:text="${militar.dataIncorporacao != null ? #temporals.format(militar.dataIncorporacao, 'dd/MM/yyyy') : 'N/A'}"></td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" th:text="${militar.dataNascimento != null ? #temporals.format(militar.dataNascimento, 'dd/MM/yyyy') : 'N/A'}"></td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" th:text="${militar.dataUltimoServico != null and militar.dataUltimoServico.getYear() > 1970 ? #temporals.format(militar.dataUltimoServico, 'dd/MM/yyyy') : 'Nenhum'}"></td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-bold" th:text="${militar.saldoFolgas != null ? #numbers.formatDecimal(militar.saldoFolgas, 1, 1) : '0,0'}"></td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                        <a href="#" th:onclick="'javascript:openEditModal(' + ${militar.id} + ')'" class="text-military-green hover:text-green-700 mr-3">Editar</a>
+                                        <form th:action="@{/cadastro/delete/{id}(id=${militar.id})}" method="post" class="inline-block" onsubmit="return confirm('Tem certeza?');">
+                                            <button type="submit" class="text-red-600 hover:text-red-800">Excluir</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(militares)}">
+                                    <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500 italic">Nenhum militar encontrado.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div id="militarModal" class="fixed inset-0 modal-overlay hidden items-center justify-center z-50">
+                    <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+                        
+                        <div class="flex justify-between items-center p-5 border-b sticky top-0 bg-white z-10">
+                            <h3 id="modalTitle" class="text-xl font-semibold text-gray-900">Cadastro de Novo Militar</h3>
+                            <button id="closeModal" type="button" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                        </div>
+                        
+                        <form th:action="@{/cadastro/salvar}" th:object="${militarDTO}" method="post" id="militarForm" class="p-6 space-y-6 overflow-y-auto">
+                            <input type="hidden" id="militarId" th:field="*{id}">
+                            
+                            <div th:if="${#fields.hasAnyErrors()}" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+                                <strong class="font-bold">Erro de validação!</strong>
+                                <span class="block sm:inline">Por favor, corrija os campos abaixo.</span>
+                                <ul>
+                                    <li th:each="err : ${#fields.allErrors()}" th:text="${err}" class="text-sm italic"></li>
+                                </ul>
+                            </div>
+                
+                            <fieldset class="border-t pt-4">
+                                <legend class="text-lg font-semibold text-gray-700 mb-4">Identificação Pessoal</legend>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div class="md:col-span-2">
+                                        <label for="nomeCompleto" class="block text-sm font-medium text-gray-700">Nome Completo</label>
+                                        <input type="text" id="nomeCompleto" th:field="*{nomeCompleto}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" required>
+                                        <p th:if="${#fields.hasErrors('nomeCompleto')}" th:errors="*{nomeCompleto}" class="text-red-500 text-xs italic mt-1"></p>
+                                    </div>
+                                    <div>
+                                        <label for="nomeGuerra" class="block text-sm font-medium text-gray-700">Nome de Guerra</label>
+                                        <input type="text" id="nomeGuerra" th:field="*{nomeGuerra}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" required>
+                                        <p th:if="${#fields.hasErrors('nomeGuerra')}" th:errors="*{nomeGuerra}" class="text-red-500 text-xs italic mt-1"></p>
+                                    </div>
+                                </div>
+                            </fieldset>
+                            
+                            <fieldset class="border-t pt-4">
+                                <legend class="text-lg font-semibold text-gray-700 mb-4">Dados Militares</legend>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <label for="matricula" class="block text-sm font-medium text-gray-700">Matrícula</label>
+                                        <input type="text" id="matricula" th:field="*{matricula}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" required>
+                                        <p th:if="${#fields.hasErrors('matricula')}" th:errors="*{matricula}" class="text-red-500 text-xs italic mt-1"></p>
+                                    </div>
+                                    <div>
+                                        <label for="postoGraduacao" class="block text-sm font-medium text-gray-700">Posto/Graduação</label>
+                                        <select id="postoGraduacao" th:field="*{postoGraduacao}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" required>
+                                            <option value="">Selecione...</option>
+                                            <option value="Sd EV">Soldado EV</option>
+                                            <option value="Sd EP">Soldado EP</option>
+                                            <option value="Cb">Cabo</option>
+                                            <option value="3º Sgt">3º Sargento</option>
+                                            <option value="2º Sgt">2º Sargento</option>
+                                            <option value="1º Sgt">1º Sargento</option>
+                                            <option value="S Ten">Subtenente</option>
+                                            <option value="Asp">Aspirante</option>
+                                            <option value="2º Ten">2º Tenente</option>
+                                            <option value="1º Ten">1º Tenente</option>
+                                            <option value="Cap">Capitão</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="situacao" class="block text-sm font-medium text-gray-700">Situação</label>
+                                        <select id="situacao" th:field="*{situacao}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" required>
+                                            <option value="ATIVO">Ativo</option>
+                                            <option value="INATIVO">Inativo</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="secao" class="block text-sm font-medium text-gray-700">Seção/Subunidade</label>
+                                        <input type="text" id="secao" th:field="*{secao}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
+                                    </div>
+                                    <div>
+                                        <label for="dataPromocao" class="block text-sm font-medium text-gray-700">Data da Últ. Promoção</label>
+                                        <input type="date" id="dataPromocao" th:field="*{dataPromocao}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
+                                    </div>
+                                </div>
+                            </fieldset>
+                            
+                            <fieldset class="border-t pt-4">
+                                <legend class="text-lg font-semibold text-gray-700 mb-4">Datas Importantes</legend>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="dataNascimento" class="block text-sm font-medium text-gray-700">Data de Nascimento</label>
+                                        <input type="date" id="dataNascimento" th:field="*{dataNascimento}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
+                                    </div>
+                                    <div>
+                                        <label for="dataIncorporacao" class="block text-sm font-medium text-gray-700">Data de Incorporação</label>
+                                        <input type="date" id="dataIncorporacao" th:field="*{dataIncorporacao}" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
+                                    </div>
+                                </div>
+                            </fieldset>
+                            
+                            <div class="flex justify-end items-center p-5 pt-8 -mx-6 -mb-6 border-t bg-gray-50 rounded-b-lg sticky bottom-0 z-10">
+                                <button id="cancelModal" type="button" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-lg mr-2">Cancelar</button>
+                                <button type="submit" class="bg-military-green hover:bg-military-green/90 text-white font-semibold py-2 px-4 rounded-lg">Salvar Militar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script th:inline="javascript">
+        const modal = document.getElementById('militarModal');
+        const openBtn = document.getElementById('openModal');
+        const militarForm = document.getElementById('militarForm');
+        
+        const openModalFunc = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); };
+        const closeModal = () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            militarForm.reset();
+            document.getElementById('militarId').value = ''; 
+            document.getElementById('modalTitle').textContent = 'Cadastro de Novo Militar';
+            document.querySelectorAll('p.text-red-500').forEach(el => el.textContent = '');
+        };
+
+        openBtn.addEventListener('click', () => {
+            militarForm.reset();
+            document.getElementById('militarId').value = '';
+            document.getElementById('modalTitle').textContent = 'Cadastro de Novo Militar';
+             document.querySelectorAll('p.text-red-500').forEach(el => el.textContent = '');
+             const errorBox = document.querySelector('div[role="alert"]');
+             if (errorBox) errorBox.style.display = 'none';
+            openModalFunc();
+        });
+        
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal(); 
+            if (e.target.id === 'closeModal' || e.target.id === 'cancelModal') closeModal();
+        });
+
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal(); });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const showModalFlag = /*[[${showModal}]]*/ false; 
+            if (showModalFlag) {
+                const militarId = document.getElementById('militarId').value;
+                document.getElementById('modalTitle').textContent = (militarId && militarId !== '0' && militarId !== '') ? 'Editar Militar' : 'Cadastro de Novo Militar';
+                openModalFunc();
+            }
+        });
+        
+        function openEditModal(militarId) {
+            fetch(`/cadastro/api/militares/${militarId}`)
+                .then(response => { if (!response.ok) throw new Error('Militar não encontrado.'); return response.json(); })
+                .then(militar => {
+                    militarForm.reset();
+                    document.querySelectorAll('p.text-red-500').forEach(el => el.textContent = '');
+                    const errorBox = document.querySelector('div[role="alert"]');
+                    if (errorBox) errorBox.style.display = 'none';
+
+                    Object.keys(militar).forEach(key => {
+                        const element = document.getElementById(key);
+                        if (element) {
+                            if (element.type === 'date' && militar[key]) {
+                                try {
+                                    element.value = militar[key].split('T')[0];
+                                } catch (e) { element.value = ''; } 
+                            } else {
+                                element.value = militar[key] || '';
+                            }
+                        }
+                    });
+                    document.getElementById('militarId').value = militar.id || ''; 
+                    document.getElementById('modalTitle').textContent = 'Editar Militar';
+                    openModalFunc();
+                })
+                .catch(error => { console.error('Erro:', error); alert('Não foi possível carregar dados.'); });
+        }
+    </script>
+</body>
+</html>

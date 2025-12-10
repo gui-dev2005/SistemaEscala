@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Férias e Afastamentos - Sistema Militar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Cores customizadas */
+        .bg-military-green { background-color: #3b5249; }
+        .bg-dark-shift { background-color: #36454F; }
+        .bg-weekend-red { background-color: #b33939; }
+        
+        .status-badge {
+            font-size: 0.75rem; 
+            line-height: 1rem; 
+            font-weight: 600;  
+            padding: 0.125rem 0.5rem; 
+            border-radius: 9999px; 
+            display: inline-block;
+        }
+
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'military-green': '#3b5249',
+                        'dark-shift': '#36454F',
+                        'weekend-red': '#b33939',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+    <div class="flex min-h-screen">
+            <aside th:fragment="sidebar" class="w-64 bg-military-green text-white flex flex-col p-4 shadow-xl">
+    <div class="text-xl font-bold mb-8 pt-2">Sistema Militar</div>
+    <div class="text-xs uppercase opacity-75 mb-4">Escala de Serviço</div>
+
+    <nav class="flex flex-col space-y-2">
+        <a th:href="@{/escala}"
+            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/escala') ? 'bg-white/10' : 'hover:bg-white/10'}"
+            class="flex items-center p-3 rounded-lg">
+            <span class="mr-3">📄</span> Escala
+        </a>
+        <a th:href="@{/apoios}"
+            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/apoios') ? 'bg-white/10' : 'hover:bg-white/10'}"
+            class="p-3 rounded-lg">
+            <span class="mr-3">🤝</span> Apoios
+        </a>
+        <a th:href="@{/missoes}"
+            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/missoes') ? 'bg-white/10' : 'hover:bg-white/10'}"
+            class="p-3 rounded-lg">
+            <span class="mr-3">🚀</span> Missões
+        </a>
+
+        <div class="border-t border-white/20 mt-2 pt-2"></div>
+
+        <a th:href="@{/destino}"
+            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/destino') ? 'bg-white/10' : 'hover:bg-white/10'}"
+            class="p-3 rounded-lg">
+            <span class="mr-3">📍</span> Destino de Militares
+        </a>
+        <a th:href="@{/restricoes}"
+            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/restricoes') ? 'bg-white/10' : 'hover:bg-white/10'}"
+            class="flex items-center p-3 rounded-lg">
+            <span class="mr-3">🚫</span> Restrições/Regras
+        </a>
+        <a th:href="@{/ausentes}"
+            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/ausentes') ? 'bg-white/10' : 'hover:bg-white/10'}"
+            class="p-3 rounded-lg">
+            <span class="mr-3">🏖️</span> Férias/Afastamentos
+        </a>
+
+        <div class="border-t border-white/20 mt-auto pt-2"></div> 
+
+        <a th:href="@{/cadastro/militares}"
+            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/cadastro') ? 'bg-white/10' : 'hover:bg-white/10'}"
+            class="p-3 rounded-lg">
+            <span class="mr-3">📅</span> Cadastro/ Antiguidade
+        </a>
+        <a th:href="@{/configuracoes}"
+            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/configuracoes') ? 'bg-white/10' : 'hover:bg-white/10'}"
+            class="p-3 rounded-lg">
+            <span class="mr-3">⚙️</span> Configurações
+        </a>
+    </nav>
+</aside>
+
+        <main class="flex-1 p-8">
+            <h1 class="text-2xl font-bold text-gray-800 mb-6">Férias e Afastamentos (Ausentes)</h1>
+
+            <div th:if="${mensagemSucesso}"
+                class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4 rounded-lg" role="alert">
+                <p th:text="${mensagemSucesso}">Mensagem de Sucesso!</p>
+            </div>
+            <div th:if="${mensagemErro}"
+                class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4 rounded-lg" role="alert">
+                <p th:text="${mensagemErro}">Mensagem de Erro!</p>
+            </div>
+
+
+            <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-semibold text-gray-700">Afastamentos Ativos e Futuros</h2>
+                    <button onclick="showNewAbsenceModal()"
+                        class="bg-military-green hover:bg-military-green/90 text-white font-semibold py-2 px-4 rounded-lg shadow-md">
+                        + Novo Afastamento
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Militar</th>
+                                <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Motivo</th>
+                                <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Início</th>
+                                <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Fim</th>
+                                <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Status</th>
+                                <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Substituição</th>
+                                <th class="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr th:each="ausencia : ${ausencias}" class="hover:bg-gray-50">
+                                <td th:text="${ausencia.nomeMilitar}" class="px-3 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                </td>
+                                <td th:text="${ausencia.motivo}" class="px-3 py-4 whitespace-nowrap text-sm text-gray-600">
+                                </td>
+                                <td th:text="${#temporals.format(ausencia.dataInicio, 'dd/MM/yyyy')}" 
+                                    class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
+                                </td>
+                                <td th:text="${#temporals.format(ausencia.dataFim, 'dd/MM/yyyy')}" 
+                                    class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    <span class="status-badge" 
+                                          th:classappend="${ausencia.status == 'Ativa' ? 'bg-weekend-red text-white' : (ausencia.status == 'Futura' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800')}"
+                                          th:text="${ausencia.status}">Ativa</span>
+                                </td>
+                                <td th:text="${ausencia.feedbackSubstituicao}" class="px-3 py-4 whitespace-nowrap text-sm text-green-700 italic">
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                                    <a href="#" th:href="@{'/ausentes/excluir/' + ${ausencia.id}}"
+                                        onclick="return confirm('Tem certeza que deseja EXCLUIR este afastamento? A escala de serviço será revertida para o militar.');"
+                                        class="text-red-600 hover:text-red-800">Excluir</a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(ausencias)}">
+                                <td colspan="7" class="px-3 py-8 text-center text-sm text-gray-500 italic">
+                                    Nenhum militar ausente ativo ou futuro foi encontrado.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="mt-4 text-sm text-gray-500">
+                    * Ao registrar um afastamento que coincida com a escala de serviço, o militar com **maior folga** (ou maior antiguidade, se as folgas forem iguais) será automaticamente puxado para a substituição, se for da mesma Posto/Graduação.
+                </p>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="new-absence-modal" 
+         th:classappend="${#fields.hasErrors('ausenciaDTO.*') ? 'flex' : 'hidden'}"
+         class="fixed inset-0 bg-black bg-opacity-50 z-50 justify-center items-center hidden modal-overlay">
+        <div class="bg-white p-6 rounded-lg shadow-2xl w-full max-w-lg mx-4">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-xl font-bold text-military-green">Registrar Novo Afastamento</h3>
+                <button id="close-modal-absence" class="text-gray-400 hover:text-gray-600 text-2xl" onclick="closeNewAbsenceModal()">&times;</button>
+            </div>
+            
+            <form id="new-absence-form" th:action="@{/ausentes/salvar}" th:object="${ausenciaDTO}" method="post">
+                <input type="hidden" th:field="*{id}" />
+
+                <div class="space-y-4">
+                    
+                    <div>
+                        <label for="militarId" class="block text-sm font-medium text-gray-700">Militar</label>
+                        <select id="militarId" th:field="*{militarId}"
+                            class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-military-green focus:border-military-green">
+                            <option value="">Selecione o Militar</option>
+                            <option th:each="m : ${militares}" 
+                                    th:value="${m.id}" 
+                                    th:text="${m.postoGraduacao + ' ' + m.nomeGuerra}">
+                                Sd Rezende
+                            </option>
+                        </select>
+                        <p th:if="${#fields.hasErrors('militarId')}" class="text-red-500 text-xs mt-1" th:errors="*{militarId}">Erro</p>
+                    </div>
+
+                    <div>
+                        <label for="motivo" class="block text-sm font-medium text-gray-700">Motivo do Afastamento</label>
+                        <input type="text" id="motivo" th:field="*{motivo}"
+                            class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-military-green focus:border-military-green"
+                            placeholder="Ex: Férias, Luto, Dispensa Médica">
+                        <p th:if="${#fields.hasErrors('motivo')}" class="text-red-500 text-xs mt-1" th:errors="*{motivo}">Erro</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="dataInicio" class="block text-sm font-medium text-gray-700">Data de Início</label>
+                            <input type="date" id="dataInicio" th:field="*{dataInicio}"
+                                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-military-green focus:border-military-green">
+                            <p th:if="${#fields.hasErrors('dataInicio')}" class="text-red-500 text-xs mt-1" th:errors="*{dataInicio}">Erro</p>
+                        </div>
+                        <div>
+                            <label for="dataFim" class="block text-sm font-medium text-gray-700">Data de Fim</label>
+                            <input type="date" id="dataFim" th:field="*{dataFim}"
+                                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-military-green focus:border-military-green">
+                            <p th:if="${#fields.hasErrors('dataFim')}" class="text-red-500 text-xs mt-1" th:errors="*{dataFim}">Erro</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t mt-6 flex justify-end space-x-2">
+                    <button type="button" onclick="closeNewAbsenceModal()"
+                        class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold py-2 px-4 rounded-lg">Cancelar</button>
+                    <button type="submit"
+                        class="bg-military-green hover:bg-military-green/90 text-white font-semibold py-2 px-4 rounded-lg">Salvar
+                        Afastamento</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <script>
+        // Função para abrir o modal
+        function showNewAbsenceModal() {
+            const modal = document.getElementById('new-absence-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex'); // Usa flex para centralizar
+        }
+
+        // Função para fechar o modal e limpar o formulário
+        function closeNewAbsenceModal() {
+            const modal = document.getElementById('new-absence-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            // Redireciona para limpar o formulário e a flag de erro/edição do Spring
+            window.location.href = '/ausentes'; 
+        }
+
+        // Listener para fechar modal ao apertar ESC (Boa Prática de Acessibilidade)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('new-absence-modal');
+                if (!modal.classList.contains('hidden')) {
+                    closeNewAbsenceModal();
+                }
+            }
+        });
+        
+    </script>
+    
+</body>
+</html>

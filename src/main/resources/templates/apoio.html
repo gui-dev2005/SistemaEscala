@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apoios - Sistema Militar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .bg-military-green { background-color: #3b5249; }
+        .bg-dark-shift { background-color: #36454F; }
+        .bg-weekend-red { background-color: #b33939; }
+        .apoio-badge { font-size: 0.75rem; font-weight: 600; padding: 0.125rem 0.5rem; border-radius: 9999px; }
+        
+        /* Abas do Modal */
+        .modal-tab { border-bottom: 2px solid transparent; color: #6b7280; }
+        .modal-tab-active { border-bottom: 3px solid #3b5249; color: #3b5249; font-weight: 800; background-color: #f9fafb; }
+        
+        /* Abas da Seleção Manual */
+        .rank-tab-active { background-color: #3b5249; color: white; }
+        
+        .blocked-item { background-color: #fee2e2; border-left: 4px solid #ef4444; opacity: 0.8; }
+        .blocked-text { color: #b91c1c; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+        
+        /* Animações */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .fade-in { animation: fadeIn 0.2s ease-in-out; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex">
+
+    <aside class="w-64 bg-military-green text-white flex flex-col p-4 shadow-xl fixed h-full overflow-y-auto">
+         <div class="text-xl font-bold mb-8 pt-2">Sistema Militar</div>
+         <div class="text-xs uppercase opacity-75 mb-4">Escala de Serviço</div>
+         <nav class="flex flex-col space-y-2">
+             <a th:href="@{/escala}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/escala') ? 'bg-white/10' : 'hover:bg-white/10'}" class="flex items-center p-3 rounded-lg"><span class="mr-3">📄</span> Escala</a>
+             <a th:href="@{/apoios}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/apoios') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">🤝</span> Apoios</a>
+             <a th:href="@{/missoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/missoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">🚀</span> Missões</a>
+             <div class="border-t border-white/20 mt-2 pt-2"></div>
+             <a th:href="@{/destino}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/destino') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">📍</span> Destino de Militares</a>
+             <a th:href="@{/restricoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/restricoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="flex items-center p-3 rounded-lg"><span class="mr-3">🚫</span> Restrições/Regras</a>
+             <a th:href="@{/ausentes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/ausentes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">🏖️</span> Férias/Afastamentos</a>
+             <div class="border-t border-white/20 mt-auto pt-2"></div>
+             <a th:href="@{/cadastro/militares}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/cadastro') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">📅</span> Cadastro/ Antiguidade</a>
+             <a th:href="@{/configuracoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/configuracoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">⚙️</span> Configurações</a>
+         </nav>
+    </aside>
+
+    <main class="flex-1 p-8 ml-64">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6 border-l-4 border-military-green pl-3">Gerenciamento de Apoios</h2>
+        
+        <div th:if="${mensagemSucesso}" class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded shadow-sm flex items-center fade-in">
+            <span class="text-2xl mr-3">✅</span> <div><p class="font-bold">Sucesso</p><p th:text="${mensagemSucesso}"></p></div>
+        </div>
+        <div th:if="${mensagemErro}" class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded shadow-sm flex items-center fade-in">
+            <span class="text-2xl mr-3">🚨</span> <div><p class="font-bold">Erro</p><p th:text="${mensagemErro}"></p></div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-100">
+             <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-700">Histórico de Solicitações</h3>
+                    <p class="text-sm text-gray-500">Gerencie os apoios ativos e futuros.</p>
+                </div>
+                <button onclick="showNewApoioModal()" class="bg-military-green text-white font-bold py-2.5 px-6 rounded-lg hover:bg-green-900 shadow-md transition transform hover:-translate-y-0.5 flex items-center">
+                    <span class="text-xl mr-2">+</span> Novo Apoio
+                </button>
+             </div>
+            
+            <div class="overflow-hidden rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200">
+                     <thead class="bg-gray-50"> 
+                        <tr> 
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Missão / Apoio</th> 
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Efetivo Escalado</th> 
+                            <th class="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Total</th> 
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Período</th> 
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Status</th> 
+                            <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Ações</th> 
+                        </tr> 
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                         <tr th:each="apoio : ${apoios}" class="hover:bg-gray-50 transition duration-150">
+                            <td class="px-6 py-4 font-bold text-gray-800" th:text="${apoio.nome}"></td>
+                            <td class="px-6 py-4 text-sm text-gray-500 max-w-xs truncate" th:title="${apoio.militaresEscaladosNomes}" th:text="${apoio.militaresEscaladosNomes}"></td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="bg-gray-100 text-gray-800 font-bold py-1 px-3 rounded-full text-xs shadow-sm" th:text="${apoio.quantidadeRequerida}"></span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-600">
+                                <div class="flex flex-col">
+                                    <span class="font-semibold" th:text="${#temporals.format(apoio.dataInicio, 'dd/MM/yyyy')}"></span>
+                                    <span class="text-xs text-gray-400">até <span th:text="${#temporals.format(apoio.dataFim, 'dd/MM/yyyy')}"></span></span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4"> 
+                                <span th:text="${apoio.status}" 
+                                      th:classappend="${apoio.status == 'Ativo' ? 'bg-green-100 text-green-800 ring-1 ring-green-600/20' : (apoio.status == 'Futuro' ? 'bg-blue-100 text-blue-800 ring-1 ring-blue-600/20' : 'bg-gray-100 text-gray-800 ring-1 ring-gray-600/20')}" 
+                                      class="px-2 py-1 rounded-full text-xs font-bold"></span> 
+                            </td>
+                            <td class="px-6 py-4 text-right text-sm font-medium">
+                                <form th:action="@{/apoios/excluir/{id}(id=${apoio.id})}" method="post" onsubmit="return confirm('ATENÇÃO: Excluir este apoio removerá os destinos associados. O histórico de escala permanecerá. Confirmar?')">
+                                    <button type="submit" class="text-red-600 hover:text-red-900 font-bold hover:underline">Excluir</button>
+                                </form>
+                            </td>
+                         </tr>
+                         <tr th:if="${#lists.isEmpty(apoios)}">
+                            <td colspan="6" class="px-6 py-10 text-center text-gray-500 italic bg-gray-50">
+                                Nenhum apoio registrado no momento.
+                            </td>
+                         </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div id="new-apoio-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center z-50 flex backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl flex flex-col h-[90vh] overflow-hidden transform transition-all scale-100">
+            
+            <div class="flex justify-between items-center p-6 border-b bg-gray-50">
+                <div>
+                    <h4 class="text-2xl font-bold text-gray-800">Gerar Novo Apoio</h4>
+                    <p class="text-sm text-gray-500">Defina os parâmetros para alocação de efetivo.</p>
+                </div>
+                <button onclick="closeNewApoioModal()" class="text-gray-400 hover:text-red-500 text-3xl transition-colors">&times;</button>
+            </div>
+
+            <div class="flex border-b border-gray-200 bg-white">
+                <button onclick="switchMode('auto')" id="tab-mode-auto" class="flex-1 modal-tab modal-tab-active py-4 text-sm font-bold focus:outline-none transition-all flex justify-center items-center">
+                    <span class="mr-2 text-lg">🤖</span> Geração Automática
+                </button>
+                <button onclick="switchMode('manual')" id="tab-mode-manual" class="flex-1 modal-tab py-4 text-sm font-bold focus:outline-none transition-all hover:bg-gray-50 flex justify-center items-center">
+                    <span class="mr-2 text-lg">🖐️</span> Seleção Manual
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-1 bg-gray-50/50">
+                <form id="new-apoio-form" th:action="@{/apoios/salvar}" th:object="${apoioDTO}" method="post" class="space-y-6 h-full flex flex-col">
+                    
+                    <input type="hidden" id="modo-geracao" name="modoGeracao" value="AUTOMATICO">
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="col-span-1 md:col-span-2">
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Nome da Missão / Apoio</label>
+                            <input type="text" th:field="*{nome}" placeholder="Ex: Pintura do Muro, Faxina Geral..." required class="w-full border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-military-green focus:border-military-green transition-shadow">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Data Início</label>
+                            <input type="date" id="ranking-start" th:field="*{dataInicio}" required class="w-full border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-military-green">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Data Fim</label>
+                            <input type="date" id="ranking-end" th:field="*{dataFim}" required class="w-full border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-military-green">
+                        </div>
+                    </div>
+
+                    <div id="content-auto" class="bg-white p-8 rounded-xl shadow-sm border border-gray-200 flex flex-col items-center justify-center text-center space-y-6 flex-1 fade-in">
+                        <div class="bg-green-50 p-4 rounded-full mb-2">
+                            <span class="text-4xl">⚙️</span>
+                        </div>
+                        
+                        <div>
+                            <h5 class="text-xl font-bold text-gray-800">Defina o Efetivo por Posto</h5>
+                            <p class="text-sm text-gray-500 max-w-lg mt-1 mx-auto">
+                                O sistema selecionará automaticamente os militares mais antigos de apoio em cada categoria, respeitando quem está de serviço ou de folga (24h).
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-6 w-full max-w-3xl mt-4">
+                            <div class="flex flex-col group">
+                                <label class="text-xs font-bold text-gray-500 uppercase mb-2 group-hover:text-military-green transition-colors">Sargentos</label>
+                                <div class="relative">
+                                    <input type="number" th:field="*{qtdSargentos}" min="0" value="0" placeholder="0" class="w-full border-gray-300 rounded-lg shadow-sm p-4 text-center text-2xl font-bold focus:ring-2 focus:ring-military-green focus:border-military-green transition-all">
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col group">
+                                <label class="text-xs font-bold text-gray-500 uppercase mb-2 group-hover:text-military-green transition-colors">Cabos</label>
+                                <div class="relative">
+                                    <input type="number" th:field="*{qtdCabos}" min="0" value="0" placeholder="0" class="w-full border-gray-300 rounded-lg shadow-sm p-4 text-center text-2xl font-bold focus:ring-2 focus:ring-military-green focus:border-military-green transition-all">
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col group">
+                                <label class="text-xs font-bold text-gray-500 uppercase mb-2 group-hover:text-military-green transition-colors">Soldados</label>
+                                <div class="relative">
+                                    <input type="number" th:field="*{qtdSoldados}" min="0" value="0" placeholder="0" class="w-full border-gray-300 rounded-lg shadow-sm p-4 text-center text-2xl font-bold focus:ring-2 focus:ring-military-green focus:border-military-green transition-all">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4 text-xs text-gray-400 italic bg-gray-50 px-4 py-2 rounded border border-gray-100">
+                            Deixe "0" nos campos que não desejar escalar.
+                        </div>
+                    </div>
+
+                    <div id="content-manual" class="hidden flex-col flex-1 fade-in">
+                        <div class="flex justify-between items-center mb-3">
+                            <h5 class="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center">
+                                <span class="w-2 h-2 bg-military-green rounded-full mr-2"></span>Disponibilidade
+                            </h5>
+                            <button type="button" onclick="carregarRanking()" class="text-xs bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 shadow transition-transform transform active:scale-95 flex items-center font-bold">
+                                🔄 Atualizar Lista
+                            </button>
+                        </div>
+
+                        <div class="flex space-x-1 border-b border-gray-300 mb-0">
+                            <button type="button" onclick="switchRankTab('tab-sargentos')" class="px-6 py-2 text-sm font-bold text-gray-500 bg-gray-100 hover:bg-gray-200 rounded-t-lg transition rank-tab-active" id="btn-sargentos">Sargentos</button>
+                            <button type="button" onclick="switchRankTab('tab-cabos')" class="px-6 py-2 text-sm font-bold text-gray-500 bg-gray-100 hover:bg-gray-200 rounded-t-lg transition" id="btn-cabos">Cabos</button>
+                            <button type="button" onclick="switchRankTab('tab-soldados-ep')" class="px-6 py-2 text-sm font-bold text-gray-500 bg-gray-100 hover:bg-gray-200 rounded-t-lg transition" id="btn-soldados-ep">Sd EP</button>
+                            <button type="button" onclick="switchRankTab('tab-soldados-ev')" class="px-6 py-2 text-sm font-bold text-gray-500 bg-gray-100 hover:bg-gray-200 rounded-t-lg transition" id="btn-soldados-ev">Sd EV</button>
+                        </div>
+
+                        <div id="conteudo-abas" class="bg-white border border-gray-200 border-t-0 rounded-b-lg p-0 flex-1 overflow-y-auto h-64 shadow-inner relative">
+                            <div id="loading-spinner" class="hidden absolute inset-0 bg-white/90 z-10 flex flex-col items-center justify-center text-military-green">
+                                <div class="animate-spin rounded-full h-10 w-10 border-4 border-gray-200 border-t-military-green mb-3"></div>
+                                <span class="font-bold text-sm">Buscando militares...</span>
+                            </div>
+                            <div id="tab-sargentos" class="tab-content p-8 text-center text-gray-400 italic">Clique em 'Atualizar Lista' para buscar.</div>
+                            <div id="tab-cabos" class="tab-content hidden p-2"></div>
+                            <div id="tab-soldados-ep" class="tab-content hidden p-2"></div>
+                            <div id="tab-soldados-ev" class="tab-content hidden p-2"></div>
+                        </div>
+                        
+                        <div class="mt-3 flex justify-end items-center bg-gray-100 p-2 rounded-lg border border-gray-200">
+                            <span class="text-xs text-gray-500 mr-2 uppercase font-bold">Total Selecionado:</span>
+                            <span id="total-selecionado" class="font-bold text-white bg-military-green px-3 py-0.5 rounded-full text-sm shadow-sm">0</span>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+
+            <div class="p-5 border-t bg-white rounded-b-xl flex justify-between items-center shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                <p class="text-xs text-gray-400 italic" id="status-text">
+                    <span class="inline-block w-2 h-2 bg-green-500 rounded-full mr-1"></span>
+                    Modo Automático ativo.
+                </p>
+                <div class="flex space-x-3">
+                    <button type="button" onclick="closeNewApoioModal()" class="px-6 py-2.5 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-bold transition-colors">Cancelar</button>
+                    <button type="button" onclick="submitForm()" class="px-8 py-2.5 bg-military-green text-white rounded-lg hover:bg-green-900 font-bold shadow-lg transform transition hover:scale-105 flex items-center">
+                        <span class="mr-2 text-lg">💾</span> Gerar Apoio
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Controle do Modal ---
+        function showNewApoioModal() {
+            document.getElementById('new-apoio-modal').classList.remove('hidden');
+            const today = new Date().toISOString().split('T')[0];
+            const startInput = document.getElementById('ranking-start');
+            const endInput = document.getElementById('ranking-end');
+            
+            // Define data mínima como hoje, mas mantém valor se o usuário já digitou algo
+            if(!startInput.value) startInput.value = today;
+            if(!endInput.value) endInput.value = today;
+            
+            // Opcional: Bloquear datas passadas
+            // startInput.min = today; 
+            // endInput.min = today;
+            
+            // Reset para modo automático
+            switchMode('auto');
+        }
+        function closeNewApoioModal() { document.getElementById('new-apoio-modal').classList.add('hidden'); }
+
+        // --- Alternância Auto/Manual ---
+        let currentMode = 'auto';
+
+        function switchMode(mode) {
+            currentMode = mode;
+            const tabAuto = document.getElementById('tab-mode-auto');
+            const tabManual = document.getElementById('tab-mode-manual');
+            const contentAuto = document.getElementById('content-auto');
+            const contentManual = document.getElementById('content-manual');
+            const statusText = document.getElementById('status-text');
+
+            if (mode === 'auto') {
+                tabAuto.classList.add('modal-tab-active');
+                tabManual.classList.remove('modal-tab-active');
+                contentAuto.classList.remove('hidden');
+                contentManual.classList.add('hidden');
+                contentManual.classList.remove('flex');
+                
+                statusText.innerHTML = '<span class="inline-block w-2 h-2 bg-green-500 rounded-full mr-1"></span> Modo Automático: O sistema distribui as vagas.';
+                document.getElementById('modo-geracao').value = 'AUTOMATICO';
+            } else {
+                tabManual.classList.add('modal-tab-active');
+                tabAuto.classList.remove('modal-tab-active');
+                contentManual.classList.remove('hidden');
+                contentManual.classList.add('flex');
+                contentAuto.classList.add('hidden');
+                
+                statusText.innerHTML = '<span class="inline-block w-2 h-2 bg-blue-500 rounded-full mr-1"></span> Modo Manual: Selecione individualmente.';
+                document.getElementById('modo-geracao').value = 'MANUAL';
+                
+                // Se já houver datas, carrega a lista automaticamente para conveniência
+                if(document.getElementById('ranking-start').value && document.getElementById('ranking-end').value) {
+                    carregarRanking();
+                }
+            }
+        }
+
+        // --- Submissão do Formulário ---
+        function submitForm() {
+            const form = document.getElementById('new-apoio-form');
+            
+            if (currentMode === 'auto') {
+                // Altera endpoint para o método automático
+                form.action = '/apoios/gerar-automatico'; 
+                
+                // Pega valores convertendo para Int (ou 0 se vazio)
+                const qtdSgt = parseInt(form.querySelector('input[name="qtdSargentos"]').value) || 0;
+                const qtdCb = parseInt(form.querySelector('input[name="qtdCabos"]').value) || 0;
+                const qtdSd = parseInt(form.querySelector('input[name="qtdSoldados"]').value) || 0;
+                
+                // Validação: Pelo menos um campo deve ter valor > 0
+                if((qtdSgt + qtdCb + qtdSd) <= 0) { 
+                    alert("⚠️ Atenção: Informe a quantidade de militares para pelo menos uma categoria (Sgt, Cb ou Sd)."); 
+                    return; 
+                }
+            } else {
+                // Altera endpoint para o método manual
+                form.action = '/apoios/salvar'; 
+                const selecionados = document.querySelectorAll('input[name="militaresSelecionadosIds"]:checked').length;
+                
+                if(selecionados === 0) { 
+                    alert("⚠️ Atenção: Selecione pelo menos um militar na lista manual."); 
+                    return; 
+                }
+            }
+            form.submit();
+        }
+
+        // --- Lógica AJAX para Modo Manual ---
+        async function carregarRanking() {
+            const inicio = document.getElementById('ranking-start').value;
+            const fim = document.getElementById('ranking-end').value;
+            
+            if (!inicio || !fim) {
+                alert("Por favor, selecione as datas de início e fim primeiro.");
+                return;
+            }
+
+            document.getElementById('loading-spinner').classList.remove('hidden');
+            
+            try {
+                // Chama a API que retorna os militares com os status de bloqueio
+                const response = await fetch(`/api/ranking-disponiveis?inicio=${inicio}&fim=${fim}`);
+                
+                if(!response.ok) throw new Error("Erro na resposta do servidor");
+                
+                const data = await response.json();
+                
+                renderLista('tab-sargentos', data['Sargentos']);
+                renderLista('tab-cabos', data['Cabos']);
+                renderLista('tab-soldados-ep', data['Soldados EP']);
+                renderLista('tab-soldados-ev', data['Soldados EV']);
+
+            } catch (e) { 
+                console.error(e); 
+                alert("Erro ao buscar dados de militares. Tente novamente."); 
+            } finally {
+                document.getElementById('loading-spinner').classList.add('hidden');
+            }
+        }
+
+        function renderLista(containerId, lista) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            if (!lista || lista.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-gray-400 py-6">
+                        <span class="text-3xl mb-2">📭</span>
+                        <p>Nenhum militar encontrado nesta categoria.</p>
+                    </div>`;
+                return;
+            }
+
+            lista.forEach((m, index) => {
+                const row = document.createElement('div');
+                let bgClass = 'bg-white';
+                let opacityClass = '';
+                let badge = '';
+                let folgaText = '';
+                let disabledAttr = '';
+                let cursorClass = 'cursor-pointer';
+                
+                // LÓGICA VISUAL DE BLOQUEIO
+                if (m.bloqueado) {
+                    bgClass = 'blocked-item'; // Classe CSS definida no head (vermelho)
+                    opacityClass = ''; // Mantém opacidade normal para ler o motivo
+                    badge = `<span class="text-[10px] font-bold text-white bg-red-600 px-2 py-0.5 rounded ml-2 shadow-sm tracking-wide">INDISPONÍVEL</span>`;
+                    folgaText = `<span class="blocked-text flex items-center justify-end"><span class="mr-1">🚫</span> ${m.motivoBloqueio}</span>`;
+                    disabledAttr = 'disabled'; // Impede seleção
+                    cursorClass = 'cursor-not-allowed';
+                } else {
+                    bgClass = 'hover:bg-green-50/50';
+                    // Top 3 da fila ganham destaque
+                    if (index < 3) badge = `<span class="text-[10px] font-bold text-green-700 bg-green-200 px-2 py-0.5 rounded ml-2 shadow-sm border border-green-300">⭐ Recomendado</span>`;
+                    
+                    if (m.semApoioAnterior) folgaText = '<span class="text-blue-600 font-bold text-xs">Nunca tirou apoio</span>';
+                    else folgaText = `<span class="text-gray-500 text-xs font-mono">Último: ${m.ultimaDataApoio ? new Date(m.ultimaDataApoio).toLocaleDateString('pt-BR') : '-'}</span>`;
+                }
+
+                row.className = `flex items-center justify-between p-3 border-b border-gray-100 ${bgClass} ${opacityClass} ${cursorClass} transition-colors last:border-0`;
+                row.innerHTML = `
+                    <div class="flex items-center flex-1">
+                        <span class="text-gray-300 w-6 text-right mr-3 text-xs font-mono">${index + 1}</span>
+                        <label class="flex items-center w-full ${cursorClass}">
+                            <input type="checkbox" name="militaresSelecionadosIds" value="${m.id}" onchange="updateTotal()" 
+                                   class="w-5 h-5 text-military-green border-gray-300 rounded focus:ring-military-green transition-all" 
+                                   ${disabledAttr}>
+                            <div class="ml-3 flex flex-col">
+                                <span class="block text-sm font-bold text-gray-800">
+                                    ${m.postoGraduacao} ${m.nomeGuerra} ${badge}
+                                </span>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="text-right min-w-[120px]">
+                        ${folgaText}
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function updateTotal() {
+            const count = document.querySelectorAll('input[name="militaresSelecionadosIds"]:checked').length;
+            const counterEl = document.getElementById('total-selecionado');
+            counterEl.innerText = count;
+            
+            // Animaçãozinha quando atualiza
+            counterEl.classList.remove('scale-100');
+            counterEl.classList.add('scale-125');
+            setTimeout(() => {
+                counterEl.classList.remove('scale-125');
+                counterEl.classList.add('scale-100');
+            }, 150);
+        }
+
+        function switchRankTab(tabId) {
+            // Esconde todas as abas
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            // Mostra a selecionada
+            document.getElementById(tabId).classList.remove('hidden');
+            
+            // Reseta estilo dos botões
+            const btns = ['btn-sargentos', 'btn-cabos', 'btn-soldados-ep', 'btn-soldados-ev'];
+            btns.forEach(id => {
+                const btn = document.getElementById(id);
+                btn.classList.remove('rank-tab-active', 'bg-military-green', 'text-white', 'shadow-md');
+                btn.classList.add('bg-gray-100', 'text-gray-500');
+            });
+
+            // Ativa estilo do botão clicado
+            let btnId = '';
+            if(tabId.includes('sargentos')) btnId = 'btn-sargentos';
+            else if(tabId.includes('cabos')) btnId = 'btn-cabos';
+            else if(tabId.includes('ep')) btnId = 'btn-soldados-ep';
+            else btnId = 'btn-soldados-ev';
+            
+            const activeBtn = document.getElementById(btnId);
+            activeBtn.classList.remove('bg-gray-100', 'text-gray-500');
+            activeBtn.classList.add('rank-tab-active', 'bg-military-green', 'text-white', 'shadow-md');
+        }
+    </script>
+</body>
+</html>

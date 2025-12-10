@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Missões - Sistema Militar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .bg-military-green { background-color: #3b5249; }
+        .bg-dark-shift { background-color: #36454F; }
+        .active-tab { border-bottom: 3px solid #3b5249; color: #3b5249; font-weight: 800; background-color: #f3f4f6; }
+        
+        .blocked-item { 
+            background-color: #fef2f2; 
+            border-left: 4px solid #ef4444; 
+            opacity: 0.7;
+        }
+        .blocked-text { 
+            color: #b91c1c; 
+            font-size: 0.7rem; 
+            font-weight: 800; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+        }
+        
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b5249;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex">
+
+    <aside class="w-64 bg-military-green text-white flex flex-col p-4 shadow-xl fixed h-full overflow-y-auto">
+         <div class="text-xl font-bold mb-8 pt-2">Sistema Militar</div>
+         <div class="text-xs uppercase opacity-75 mb-4">Escala de Serviço</div>
+         <nav class="flex flex-col space-y-2">
+             <a th:href="@{/escala}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/escala') ? 'bg-white/10' : 'hover:bg-white/10'}" class="flex items-center p-3 rounded-lg"><span class="mr-3">📄</span> Escala</a>
+             <a th:href="@{/apoios}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/apoios') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">🤝</span> Apoios</a>
+             <a th:href="@{/missoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/missoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">🚀</span> Missões</a>
+             <div class="border-t border-white/20 mt-2 pt-2"></div>
+             <a th:href="@{/destino}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/destino') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">📍</span> Destino de Militares</a>
+             <a th:href="@{/restricoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/restricoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="flex items-center p-3 rounded-lg"><span class="mr-3">🚫</span> Restrições/Regras</a>
+             <a th:href="@{/ausentes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/ausentes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">🏖️</span> Férias/Afastamentos</a>
+             <div class="border-t border-white/20 mt-auto pt-2"></div>
+             <a th:href="@{/cadastro/militares}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/cadastro') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">📅</span> Cadastro/ Antiguidade</a>
+             <a th:href="@{/configuracoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/configuracoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg flex items-center"><span class="mr-3">⚙️</span> Configurações</a>
+         </nav>
+    </aside>
+
+    <main class="flex-1 p-8 ml-64">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+            <span class="bg-military-green w-2 h-8 mr-3 rounded"></span>
+            Gerenciamento de Missões
+        </h2>
+        
+        <div th:if="${mensagemSucesso}" class="bg-green-100 border-l-4 border-green-600 text-green-800 p-4 mb-6 rounded shadow-sm flex items-center">
+            <span class="text-2xl mr-2">✅</span> <div><p class="font-bold">Sucesso</p><p th:text="${mensagemSucesso}"></p></div>
+        </div>
+        <div th:if="${mensagemErro}" class="bg-red-100 border-l-4 border-red-600 text-red-800 p-4 mb-6 rounded shadow-sm flex items-center">
+            <span class="text-2xl mr-2">🚨</span> <div><p class="font-bold">Erro</p><p th:text="${mensagemErro}"></p></div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-100">
+            <div class="flex justify-between items-center mb-6">
+                <div><h3 class="text-lg font-bold text-gray-700">Missões Registradas</h3></div>
+                <button onclick="showNewMissionModal()" class="bg-military-green hover:bg-green-800 text-white font-bold py-2 px-5 rounded-lg shadow-md transition transform hover:-translate-y-0.5 flex items-center"><span class="text-xl mr-2">+</span> Nova Missão</button>
+            </div>
+
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50"><tr><th class="px-4 py-3 text-left font-bold text-gray-500 uppercase">Missão</th><th class="px-4 py-3 text-center font-bold text-gray-500 uppercase">Qtd</th><th class="px-4 py-3 text-left font-bold text-gray-500 uppercase">Período</th><th class="px-4 py-3 text-left font-bold text-gray-500 uppercase">Status</th><th class="px-4 py-3 text-right font-bold text-gray-500 uppercase">Ações</th></tr></thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <tr th:each="missao : ${missoes}" class="hover:bg-gray-50 transition-colors">
+                            <td class="px-4 py-4 font-medium text-gray-900" th:text="${missao.nome}"></td>
+                            <td class="px-4 py-4 text-center"><span class="bg-gray-100 text-gray-800 py-1 px-3 rounded-full text-xs font-bold" th:text="${missao.quantidadeRequerida}"></span></td>
+                            <td class="px-4 py-4 text-sm text-gray-500" th:text="${missao.periodo}"></td>
+                            <td class="px-4 py-4"><span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full" th:classappend="${missao.status == 'Concluída' ? 'bg-gray-100 text-gray-800' : 'bg-green-100 text-green-800'}" th:text="${missao.status}"></span></td>
+                            <td class="px-4 py-4 text-right"><form th:action="@{/missoes/excluir/{id}(id=${missao.id})}" method="post" onsubmit="return confirm('Confirmar exclusão?')"><button type="submit" class="text-red-600 hover:text-red-900 font-bold hover:underline">Excluir</button></form></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div id="new-mission-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center z-50 flex backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl flex flex-col h-[90vh] border border-gray-200">
+            <div class="flex justify-between items-center p-6 border-b bg-gray-50 rounded-t-xl">
+                <div><h4 class="text-2xl font-bold text-gray-800">Nova Missão</h4><p class="text-sm text-gray-500">Defina o período (apenas datas) para buscar efetivo.</p></div>
+                <button onclick="closeNewMissionModal()" class="text-gray-400 hover:text-red-500 text-4xl">&times;</button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 bg-white">
+                <form id="new-mission-form" th:action="@{/missoes/salvar}" th:object="${missaoDTO}" method="post" class="space-y-6">
+                    <div class="bg-gray-50 p-5 rounded-lg border border-gray-200 shadow-inner">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                            
+                            <div class="md:col-span-1">
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Nome</label>
+                                <input type="text" th:field="*{nome}" required class="w-full border-gray-300 rounded-md p-2.5 focus:ring-2 focus:ring-military-green">
+                            </div>
+                            
+                            <div class="md:col-span-1">
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Tipo</label>
+                                <select th:field="*{tipo}" class="w-full border-gray-300 rounded-md p-2.5 bg-white">
+                                    <option value="Programada">Programada</option>
+                                    <option value="Urgente">Urgente</option>
+                                </select>
+                            </div>
+                            
+                            <div class="md:col-span-1">
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Início</label>
+                                <input type="date" id="ranking-start" th:field="*{dataInicio}" required class="w-full border-gray-300 rounded-md p-2.5">
+                            </div>
+                            
+                            <div class="md:col-span-1">
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Fim</label>
+                                <input type="date" id="ranking-end" th:field="*{dataFim}" required class="w-full border-gray-300 rounded-md p-2.5">
+                            </div>
+
+                        </div>
+                        <div class="mt-4 flex justify-end">
+                            <button type="button" onclick="carregarRanking()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-lg shadow-md transition transform active:scale-95 flex items-center">
+                                🔍 Buscar Disponíveis
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="area-selecao" class="hidden animate-fade-in-up">
+                        <div class="flex justify-between items-end mb-2 px-1">
+                            <h5 class="text-lg font-bold text-gray-700">Selecione o Efetivo</h5>
+                            <span class="text-sm bg-blue-100 text-blue-800 px-4 py-1.5 rounded-full font-bold border border-blue-200">Total: <span id="total-selecionado">0</span></span>
+                        </div>
+                        
+                        <div class="flex space-x-2 border-b border-gray-200 mb-0 overflow-x-auto pb-1">
+                            <button type="button" onclick="switchTab('tab-sargentos')" class="tab-btn px-6 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-t-lg focus:outline-none" id="btn-sargentos">Sargentos</button>
+                            <button type="button" onclick="switchTab('tab-cabos')" class="tab-btn px-6 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-t-lg focus:outline-none" id="btn-cabos">Cabos</button>
+                            <button type="button" onclick="switchTab('tab-soldados-ep')" class="tab-btn px-6 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-t-lg focus:outline-none" id="btn-soldados-ep">Soldados EP</button>
+                            <button type="button" onclick="switchTab('tab-soldados-ev')" class="tab-btn px-6 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-t-lg focus:outline-none" id="btn-soldados-ev">Soldados EV</button>
+                            <button type="button" onclick="switchTab('tab-outros')" class="tab-btn px-6 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-t-lg focus:outline-none" id="btn-outros">Outros</button>
+                        </div>
+                        
+                        <div id="conteudo-abas" class="bg-white border border-gray-200 border-t-0 rounded-b-lg p-0 h-80 overflow-y-auto shadow-inner relative">
+                            <div id="loading-overlay" class="hidden absolute inset-0 bg-white/80 z-10 flex items-center justify-center"><div class="loader"></div></div>
+                            <div id="tab-sargentos" class="tab-content hidden p-2"></div>
+                            <div id="tab-cabos" class="tab-content hidden p-2"></div>
+                            <div id="tab-soldados-ep" class="tab-content hidden p-2"></div>
+                            <div id="tab-soldados-ev" class="tab-content hidden p-2"></div>
+                            <div id="tab-outros" class="tab-content hidden p-2"></div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="p-6 border-t bg-gray-50 rounded-b-xl flex justify-end space-x-3">
+                <button type="button" onclick="closeNewMissionModal()" class="px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-medium shadow-sm transition">Cancelar</button>
+                <button type="submit" form="new-mission-form" class="px-8 py-2.5 bg-military-green text-white rounded-lg hover:bg-green-900 font-bold shadow-lg transition flex items-center"><span class="mr-2">💾</span> Salvar Missão</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showNewMissionModal() { 
+            document.getElementById('new-mission-modal').classList.remove('hidden'); 
+            const now = new Date();
+            // Formato YYYY-MM-DD para input date
+            document.getElementById('ranking-start').min = now.toISOString().split('T')[0];
+        }
+
+        function closeNewMissionModal() { document.getElementById('new-mission-modal').classList.add('hidden'); }
+
+        async function carregarRanking() {
+            const inicio = document.getElementById('ranking-start').value;
+            const fim = document.getElementById('ranking-end').value;
+            
+            if (!inicio || !fim) { alert("Por favor, preencha as datas de início e fim."); return; }
+
+            document.getElementById('area-selecao').classList.remove('hidden');
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            
+            ['tab-sargentos', 'tab-cabos', 'tab-soldados-ep', 'tab-soldados-ev', 'tab-outros'].forEach(id => {
+                document.getElementById(id).innerHTML = '';
+            });
+
+            try {
+                // Endpoint agora aceita YYYY-MM-DD
+                const url = `/missoes/api/ranking-disponiveis?inicio=${inicio}&fim=${fim}`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Erro servidor');
+                const data = await response.json();
+
+                renderLista('tab-sargentos', data['Sargentos']);
+                renderLista('tab-cabos', data['Cabos']);
+                renderLista('tab-soldados-ep', data['Soldados EP']);
+                renderLista('tab-soldados-ev', data['Soldados EV']);
+                renderLista('tab-outros', data['Outros']);
+                
+                if (data['Sargentos']?.length > 0) switchTab('tab-sargentos');
+                else if (data['Cabos']?.length > 0) switchTab('tab-cabos');
+                else if (data['Soldados EP']?.length > 0) switchTab('tab-soldados-ep');
+                else if (data['Soldados EV']?.length > 0) switchTab('tab-soldados-ev');
+                else switchTab('tab-outros');
+
+            } catch (e) {
+                alert("Erro ao buscar militares: " + e.message);
+            } finally {
+                document.getElementById('loading-overlay').classList.add('hidden');
+            }
+        }
+
+        function renderLista(containerId, lista) {
+            const container = document.getElementById(containerId);
+            if (!lista || lista.length === 0) { 
+                container.innerHTML = `<div class="flex flex-col items-center justify-center py-8 text-gray-400"><p>Ninguém disponível nesta categoria.</p></div>`; 
+                return; 
+            }
+
+            lista.forEach((m, index) => {
+                const row = document.createElement('div');
+                let bgClass = 'bg-white border-gray-100';
+                let badge = '';
+                let folgaText = '';
+                let disabledAttr = '';
+                let cursorClass = 'cursor-pointer hover:bg-gray-50';
+
+                // LÓGICA DE BLOQUEIO
+                if (m.bloqueado) {
+                    bgClass = 'blocked-item border-red-200';
+                    badge = `<span class="text-[10px] font-bold text-white bg-red-600 px-2 py-0.5 rounded shadow-sm ml-2">INDISPONÍVEL</span>`;
+                    folgaText = `<span class="blocked-text flex items-center justify-end text-red-700 font-bold text-xs"><span class="mr-1">🛑</span> ${m.motivoBloqueio}</span>`;
+                    disabledAttr = 'disabled'; 
+                    cursorClass = 'cursor-not-allowed opacity-60'; 
+                } else {
+                    if (index < 3) { 
+                        bgClass = 'bg-green-50 border-green-200'; 
+                        badge = '<span class="text-[10px] font-bold text-green-700 bg-green-200 px-2 py-0.5 rounded ml-2">⭐ Recomendado</span>'; 
+                    }
+                    if (m.semApoioAnterior) folgaText = '<span class="text-blue-600 font-bold">Nunca tirou missão</span>';
+                    else folgaText = `<span class="text-gray-700 font-medium">${m.diasDeFolga} dias</span> <span class="text-xs text-gray-400 font-normal">de folga</span>`;
+                }
+
+                row.className = `flex items-center justify-between p-3 border-b ${bgClass} ${cursorClass} transition-colors duration-150 last:border-b-0`;
+                row.innerHTML = `
+                    <div class="flex items-center flex-1">
+                        <span class="text-gray-400 w-8 font-bold text-right mr-3 text-xs opacity-60">${index + 1}º</span>
+                        <label class="flex items-center flex-1 ${cursorClass}">
+                            <input type="checkbox" name="militaresEscaladosIds" value="${m.id}" onchange="updateTotal()" 
+                                   class="w-5 h-5 text-military-green border-gray-300 rounded focus:ring-military-green cursor-pointer" 
+                                   ${disabledAttr}>
+                            <div class="ml-3 flex flex-col">
+                                <span class="block font-bold text-gray-800 text-sm">
+                                    ${m.postoGraduacao} ${m.nomeGuerra} ${badge}
+                                </span>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="text-sm text-right min-w-[140px]">${folgaText}</div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function updateTotal() {
+            const checkboxes = document.querySelectorAll('input[name="militaresEscaladosIds"]:checked');
+            document.getElementById('total-selecionado').innerText = checkboxes.length;
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(tabId);
+            if(target) target.classList.remove('hidden');
+            
+            document.querySelectorAll('.tab-btn').forEach(el => { 
+                el.classList.remove('active-tab'); 
+                el.classList.add('text-gray-500', 'hover:text-gray-700'); 
+            });
+            
+            let btnId = '';
+            if(tabId.includes('sargentos')) btnId = 'btn-sargentos';
+            else if(tabId.includes('cabos')) btnId = 'btn-cabos';
+            else if(tabId.includes('ep')) btnId = 'btn-soldados-ep';
+            else if(tabId.includes('ev')) btnId = 'btn-soldados-ev';
+            else btnId = 'btn-outros';
+            
+            const btn = document.getElementById(btnId);
+            if(btn) {
+                btn.classList.remove('text-gray-500', 'hover:text-gray-700');
+                btn.classList.add('active-tab');
+            }
+        }
+    </script>
+</body>
+</html>

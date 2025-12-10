@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurações - Sistema Militar</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .bg-military-green { background-color: #3b5249; }
+        .bg-dark-shift { background-color: #36454F; }
+        .bg-weekend-red { background-color: #b33939; }
+        .tab-active { border-bottom: 3px solid #3b5249; color: #3b5249; font-weight: 600; }
+        .modal-overlay { background-color: rgba(0, 0, 0, 0.5); z-index: 50; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { 'military-green': '#3b5249', 'dark-shift': '#36454F', 'weekend-red': '#b33939' }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+    <div class="flex min-h-screen">
+        
+        <aside class="w-64 bg-military-green text-white flex flex-col p-4 shadow-xl">
+            <div class="text-xl font-bold mb-8 pt-2">Sistema Militar</div>
+            <div class="text-xs uppercase opacity-75 mb-4">Escala de Serviço</div>
+            <nav class="flex flex-col space-y-2">
+                <a th:href="@{/escala}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/escala') ? 'bg-white/10' : 'hover:bg-white/10'}" class="flex items-center p-3 rounded-lg"><span class="mr-3">📄</span> Escala</a>
+                <a th:href="@{/apoios}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/apoios') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">🤝</span> Apoios</a>
+                <a th:href="@{/missoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/missoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">🚀</span> Missões</a>
+                <div class="border-t border-white/20 mt-2 pt-2"></div>
+                <a th:href="@{/destino}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/destino') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">📍</span> Destino de Militares</a>
+                <a th:href="@{/restricoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/restricoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="flex items-center p-3 rounded-lg"><span class="mr-3">🚫</span> Restrições/Regras</a>
+                <a th:href="@{/ausentes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/ausentes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">🏖️</span> Férias/Afastamentos</a>
+                <div class="border-t border-white/20 mt-auto pt-2"></div>
+                <a th:href="@{/cadastro/militares}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/cadastro') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">📅</span> Cadastro/ Antiguidade</a>
+                <a th:href="@{/configuracoes}" th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/configuracoes') ? 'bg-white/10' : 'hover:bg-white/10'}" class="p-3 rounded-lg"><span class="mr-3">⚙️</span> Configurações</a>
+            </nav>
+        </aside>
+
+        <main class="flex-1 p-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Configurações do Sistema de Escala</h2>
+
+            <div th:if="${mensagemSucesso}" class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4 rounded-lg shadow-sm" role="alert">
+                <span class="block sm:inline font-medium" th:text="${mensagemSucesso}"></span>
+            </div>
+            <div th:if="${mensagemErro}" class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4 rounded-lg shadow-sm" role="alert">
+                <span class="block sm:inline font-medium" th:text="${mensagemErro}"></span>
+            </div>
+
+            <div class="flex border-b border-gray-300 mb-6 overflow-x-auto whitespace-nowrap">
+                <button id="tab-servicos" class="py-2 px-4 text-gray-600 hover:text-military-green focus:outline-none transition-colors duration-200">Tipos de Serviço</button>
+                <button id="tab-hierarquia" class="py-2 px-4 text-gray-600 hover:text-military-green focus:outline-none transition-colors duration-200">Hierarquia de Serviços</button>
+            </div>
+
+            <div id="config-content">
+                <div id="servicos-view" class="bg-white p-6 rounded-lg shadow-md">
+                     <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-semibold text-gray-700">Serviços e Quantitativos</h3>
+                        <button onclick="showModal('modal-novo-servico')" class="bg-military-green hover:bg-military-green/90 text-white font-semibold py-2 px-4 rounded-lg shadow-md flex items-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                            Novo Serviço
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div th:each="servico : ${tiposServico}" class="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                            <div class="flex flex-col">
+                                <span class="font-bold text-lg text-dark-shift" th:text="${servico.nome}"></span>
+                                <div class="flex space-x-4 text-sm text-gray-500 mt-1">
+                                    <span class="flex items-center"><svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                        Qtd Diária: <strong class="ml-1" th:text="${servico.quantidadeDiariaRequerida}"></strong>
+                                    </span>
+                                    <span class="flex items-center text-blue-600" th:if="${servico.militaresElegiveis != null}">
+                                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                                        Efetivo no Serviço: <strong class="ml-1" th:text="${servico.militaresElegiveis.size()}"></strong>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="space-x-2 flex items-center">
+                                <a th:href="@{/configuracoes/servicos/editar/{id}(id=${servico.id})}" class="text-military-green hover:text-green-700 font-medium px-2 py-1 rounded hover:bg-green-50 transition">Editar</a>
+                                <a th:href="@{/configuracoes/servicos/excluir/{id}(id=${servico.id})}" onclick="return confirm('Tem certeza que deseja excluir este serviço?');" class="text-red-600 hover:text-red-800 font-medium px-2 py-1 rounded hover:bg-red-50 transition">Excluir</a>
+                            </div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(tiposServico)}" class="text-center py-10 text-gray-500 italic border-2 border-dashed border-gray-300 rounded-lg">
+                            Nenhum serviço cadastrado. Clique em "Novo Serviço" para começar.
+                        </div>
+                    </div>
+                </div>
+
+                <div id="hierarquia-view" class="bg-white p-6 rounded-lg shadow-md hidden">
+                    <h3 class="text-xl font-semibold text-gray-700 mb-4">Definição da Prioridade de Escalação</h3>
+                    <div class="bg-blue-50 border-l-4 border-blue-500 text-blue-700 p-4 mb-6 text-sm">
+                        <p class="font-bold">Como funciona?</p>
+                        <p>Para cada serviço, você define qual regra o algoritmo deve seguir ao escolher entre dois militares com a mesma folga.</p>
+                    </div>
+                    
+                    <form th:action="@{/configuracoes/hierarquia/salvar}" method="post" class="space-y-4">
+                        <div th:each="servico : ${tiposServico}" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
+                            <div class="md:col-span-1 font-bold text-lg text-dark-shift" th:text="${servico.nome}"></div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-medium text-gray-500 uppercase mb-1">Regra de Antiguidade</label>
+                                <select th:name="'regra-' + ${servico.id}" class="block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-military-green focus:border-military-green bg-white">
+                                    <option value="ANTIGO_PREFERENCIALMENTE" th:selected="${servico.regraEscalacao == 'ANTIGO_PREFERENCIALMENTE' or servico.regraEscalacao == null}">
+                                        Mais ANTIGO tem preferência (Padrão)
+                                    </option>
+                                    <option value="MODERNO_PREFERENCIALMENTE" th:selected="${servico.regraEscalacao == 'MODERNO_PREFERENCIALMENTE'}">
+                                        Mais MODERNO tem preferência (Escala Inversa)
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-end pt-6 border-t mt-4" th:if="${not #lists.isEmpty(tiposServico)}">
+                            <button type="submit" class="bg-military-green hover:bg-military-green/90 text-white font-semibold py-2 px-6 rounded-lg shadow">Salvar Hierarquia</button>
+                        </div>
+                        <div th:if="${#lists.isEmpty(tiposServico)}" class="text-center py-10 text-gray-500 italic">
+                            Cadastre serviços primeiro para configurar a hierarquia.
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="modal-novo-servico" class="fixed inset-0 modal-overlay hidden items-center justify-center flex z-50">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-3xl mx-4 max-h-[90vh] flex flex-col">
+            
+            <div class="flex justify-between items-center p-5 border-b sticky top-0 bg-white z-10 rounded-t-lg">
+                <h3 class="text-xl font-bold text-military-green" th:text="${tipoServicoDTO.id != null ? 'Editar Tipo de Serviço' : 'Criar Novo Tipo de Serviço'}"></h3>
+                <button class="text-gray-400 hover:text-gray-600 text-2xl focus:outline-none" onclick="hideModal('modal-novo-servico')">&times;</button>
+            </div>
+            
+            <form th:action="@{/configuracoes/servicos/salvar}" th:object="${tipoServicoDTO}" method="post" class="overflow-y-auto p-6 space-y-6 flex-1">
+                <input type="hidden" th:field="*{id}" />
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="md:col-span-2">
+                        <label for="servico-nome" class="block text-sm font-medium text-gray-700 mb-1">Nome do Serviço</label>
+                        <input type="text" id="servico-nome" th:field="*{nome}" class="block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-military-green focus:border-military-green" required placeholder="Ex: Oficial de Dia, Guarda ao Quartel...">
+                        <p th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}" class="text-red-500 text-xs mt-1"></p>
+                    </div>
+                    <div>
+                        <label for="servico-quantitativo" class="block text-sm font-medium text-gray-700 mb-1">Qtd. Por Dia</label>
+                        <input type="number" id="servico-quantitativo" th:field="*{quantidadeDiariaRequerida}" min="1" class="block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-military-green focus:border-military-green" required>
+                        <p th:if="${#fields.hasErrors('quantidadeDiariaRequerida')}" th:errors="*{quantidadeDiariaRequerida}" class="text-red-500 text-xs mt-1"></p>
+                    </div>
+                </div>
+
+                <div class="border-t border-gray-200 pt-4">
+                    <div class="flex justify-between items-end mb-2">
+                        <div>
+                            <h4 class="text-base font-bold text-gray-800">Agrupamento (Quem concorre?)</h4>
+                            <p class="text-xs text-gray-500">Selecione os militares elegíveis para este serviço.</p>
+                        </div>
+                        <div class="space-x-2 text-xs">
+                            <button type="button" onclick="marcarTodos(true)" class="text-blue-600 hover:text-blue-800 hover:underline font-medium">Marcar Todos</button>
+                            <span class="text-gray-300">|</span>
+                            <button type="button" onclick="marcarTodos(false)" class="text-blue-600 hover:text-blue-800 hover:underline font-medium">Desmarcar Todos</button>
+                        </div>
+                    </div>
+                    
+                    <div class="h-64 overflow-y-auto border border-gray-300 rounded-lg bg-gray-50 p-2 grid grid-cols-1 sm:grid-cols-2 gap-2 custom-scrollbar">
+                        <div th:each="militar : ${todosMilitares}" class="flex items-center p-2 hover:bg-white hover:shadow-sm rounded border border-transparent hover:border-gray-200 transition-all cursor-pointer group">
+                            <input type="checkbox" 
+                                   th:field="*{militaresElegiveisIds}" 
+                                   th:value="${militar.id}" 
+                                   th:id="${'militar-' + militar.id}"
+                                   class="h-5 w-5 text-military-green border-gray-300 rounded focus:ring-military-green cursor-pointer">
+                            <label th:for="${'militar-' + militar.id}" class="ml-3 block text-sm text-gray-700 cursor-pointer flex-1 select-none">
+                                <span class="font-bold text-gray-900" th:text="${militar.postoGraduacao}"></span>
+                                <span th:text="${militar.nomeGuerra}"></span>
+                            </label>
+                        </div>
+                        <div th:if="${#lists.isEmpty(todosMilitares)}" class="col-span-2 flex flex-col items-center justify-center h-full text-gray-500 italic">
+                            <svg class="w-8 h-8 mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                            Nenhum militar cadastrado no sistema.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-gray-200 pt-4">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3">Regras de Troca/Venda</h4>
+                    <div class="flex space-x-8 bg-gray-50 p-3 rounded-lg border border-gray-100">
+                        <div class="flex items-center">
+                            <input id="permite-troca" type="checkbox" th:field="*{permiteTroca}" class="h-4 w-4 text-military-green border-gray-300 rounded focus:ring-military-green">
+                            <label for="permite-troca" class="ml-2 block text-sm text-gray-900 font-medium cursor-pointer">Permite Troca <span class="text-gray-500 font-normal text-xs">(Adianta escala)</span></label>
+                        </div>
+                        <div class="flex items-center">
+                            <input id="permite-compra" type="checkbox" th:field="*{permiteCompra}" class="h-4 w-4 text-military-green border-gray-300 rounded focus:ring-military-green">
+                            <label for="permite-compra" class="ml-2 block text-sm text-gray-900 font-medium cursor-pointer">Permite Venda <span class="text-gray-500 font-normal text-xs">(Não altera escala)</span></label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end items-center pt-6 border-t border-gray-200 space-x-3 sticky bottom-0 bg-white z-10">
+                    <button type="button" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400" onclick="hideModal('modal-novo-servico')">Cancelar</button>
+                    <button type="submit" class="px-6 py-2 bg-military-green text-white rounded-lg hover:bg-[#2e4039] font-semibold shadow-md transition-all transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-military-green">Salvar Serviço</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script th:inline="javascript">
+        // Elementos
+        const tabServicos = document.getElementById('tab-servicos');
+        const tabHierarquia = document.getElementById('tab-hierarquia');
+        const servicosView = document.getElementById('servicos-view');
+        const hierarquiaView = document.getElementById('hierarquia-view');
+        const modal = document.getElementById('modal-novo-servico');
+
+        // Funções do Modal
+        function showModal(id) { 
+            const el = document.getElementById(id);
+            if(el) {
+                el.classList.remove('hidden');
+                // Garante que o body não scrolle
+                document.body.style.overflow = 'hidden';
+            }
+        }
+        
+        function hideModal(id) { 
+            // Redireciona para limpar a URL e o form (prática comum em Thymeleaf puro)
+            window.location.href = '/configuracoes'; 
+        }
+        
+        // Lógica de marcar/desmarcar todos
+        function marcarTodos(status) {
+            const checkboxes = document.querySelectorAll('input[name="militaresElegiveisIds"]');
+            checkboxes.forEach(cb => cb.checked = status);
+        }
+
+        // Lógica das Abas
+        function switchTab(activeTab) {
+            // Remove classe ativa de todos
+            [tabServicos, tabHierarquia].forEach(t => t.classList.remove('tab-active', 'text-military-green', 'font-bold'));
+            [tabServicos, tabHierarquia].forEach(t => t.classList.add('text-gray-600'));
+            
+            // Esconde views
+            [servicosView, hierarquiaView].forEach(v => v.classList.add('hidden'));
+            
+            // Ativa a selecionada
+            activeTab.classList.add('tab-active', 'text-military-green');
+            activeTab.classList.remove('text-gray-600');
+            
+            if (activeTab === tabServicos) servicosView.classList.remove('hidden');
+            else if (activeTab === tabHierarquia) hierarquiaView.classList.remove('hidden');
+        }
+
+        tabServicos.addEventListener('click', () => switchTab(tabServicos));
+        tabHierarquia.addEventListener('click', () => switchTab(tabHierarquia));
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', () => {
+            const abaAtivaController = /*[[${abaAtiva}]]*/ 'servicos'; 
+            const tabToActivate = (abaAtivaController === 'hierarquia') ? tabHierarquia : tabServicos;
+            switchTab(tabToActivate);
+            
+            // Abre modal se vier parâmetro do controller
+            const modalParaAbrir = /*[[${openModal}]]*/ null;
+            if (modalParaAbrir) {
+                showModal(modalParaAbrir);
+            }
+            
+            // Fechar modal com ESC
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+                    hideModal('modal-novo-servico');
+                }
+            });
+            
+            // Fechar clicando fora
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) hideModal('modal-novo-servico');
+            });
+        });
+    </script>
+</body>
+</html>
